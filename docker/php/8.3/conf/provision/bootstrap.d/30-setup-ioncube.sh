@@ -28,7 +28,8 @@ DOWNLOAD_URL="https://downloads.ioncube.com/loader_downloads/ioncube_loaders_lin
 TMP_FILE="/tmp/ioncube_loaders.tar.gz"
 
 echo "Downloading ..."
-curl -fsS "${DOWNLOAD_URL}" -o "${TMP_FILE}"
+curl -fsSL --retry 5 --retry-all-errors --connect-timeout 15 --max-time 120 \
+    "${DOWNLOAD_URL}" -o "${TMP_FILE}"
 echo "Unpacking ..."
 tar -xzf ${TMP_FILE} -C /tmp
 
@@ -44,6 +45,9 @@ if [[ ! -f "/tmp/ioncube/ioncube_loader_lin_${PHP_VERSION}.so" ]]; then
 else
     echo "Installing ${SO_FILE}"
     cp "/tmp/ioncube/ioncube_loader_lin_${PHP_VERSION}.so" ${SO_FILE}
+
+    # Redistribution of the loader requires including its license (section 2.1).
+    install -D -m 0644 /tmp/ioncube/LICENSE.txt /usr/share/doc/ioncube/LICENSE.txt
 
     echo "Checking ionCube loader"
     php -n -d "zend_extension=${SO_FILE}" -r 'exit(extension_loaded("ionCube Loader") ? 0 : 1);' || return 1
