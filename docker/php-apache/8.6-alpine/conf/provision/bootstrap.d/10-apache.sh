@@ -34,10 +34,18 @@ if [[ "$IMAGE_FAMILY" == "Alpine" ]]; then
 fi
 
 # Maintain lock directory
-if [[ "$IMAGE_FAMILY" == "Debian" ]]; then
+if [[ "$IMAGE_FAMILY" == "Debian" || "$IMAGE_FAMILY" == "Ubuntu" ]]; then
+    APACHE_RUN_USER="${APPLICATION_USER:-www-data}"
+    APACHE_RUN_GROUP="${APPLICATION_GROUP:-www-data}"
+
+    sed -ri \
+        -e "s!^export APACHE_RUN_USER=.*!export APACHE_RUN_USER=${APACHE_RUN_USER}!" \
+        -e "s!^export APACHE_RUN_GROUP=.*!export APACHE_RUN_GROUP=${APACHE_RUN_GROUP}!" \
+        /etc/apache2/envvars
+
     mkdir -p -- "/var/lock/apache2"
     chmod 0750 -- "/var/lock/apache2"
-    chown www-data:www-data -- "/var/lock/apache2"
+    chown "${APACHE_RUN_USER}:${APACHE_RUN_GROUP}" -- "/var/lock/apache2"
 fi
 
 APACHE_CONF_FILES=$(find "$APACHE_MAIN_PATH" -type f -iname '*.conf' -o -iname 'default*' -o -iname '*log')
