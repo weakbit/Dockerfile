@@ -81,17 +81,30 @@ The token may only read the repository; only the jobs that push images to ghcr.i
 
 ## Building and testing locally
 
-Build a single image from its directory. Its parent image (the `FROM` line) and `webdevops/toolbox` are taken from your local images or pulled from Docker Hub:
+Build a single image with `make build`. It builds `docker/<IMAGE>/<TAG>` as `webdevops/<IMAGE>:<TAG>`. Its parent image (the `FROM` line) and `webdevops/toolbox` are taken from your local images or pulled from Docker Hub. `DEPS=1` builds the parents that live in this repository first:
 
 ```
-docker build -t webdevops/php-nginx:8.5 docker/php-nginx/8.5
+make build IMAGE=php-nginx TAG=8.5
+make build IMAGE=php-nginx-dev TAG=8.5 DEPS=1
 ```
 
-Build all PHP images of one version (default `8.5`), in the order they depend on each other:
+`make build-all` builds every image of `docker/` in the order they depend on each other (`make build-order` lists it). It takes hours; restrict it with `ONLY`, and use `KEEP_GOING=1` to continue after a failed image and list the failures at the end. `EXCLUDE` skips images, by default `dockerfile-build-env`:
 
 ```
-./build-local.sh 8.4
+make build-all ONLY="php php-apache php-nginx" KEEP_GOING=1
 ```
+
+`make build-all-fresh` (or `FRESH=1` with `make build` and `make build-all`) is for a complete rebuild from scratch: it pulls the upstream images that the images are built on (`php:8.x-fpm-*`, `ubuntu`, `alpine`) and builds the images on top of them without cache. New PHP versions of the upstream images and the OS package upgrades of the build (`apt-upgrade`, `apk-upgrade`) then end up in the images. Images on top of another image of this repository keep the cache; they are rebuilt anyway when their parent changed. Without `FRESH`, Docker reuses the local upstream images and the cached upgrade layers. `webdevops/toolbox` is built first and not pulled.
+
+```
+make build-all-fresh KEEP_GOING=1
+```
+
+The generated Dockerfiles use `--mount=type=secret,env=`, which the BuildKit of older Docker daemons does not know. `make build` therefore passes `BUILDKIT_SYNTAX=docker/dockerfile:1`; `BUILD_SYNTAX` sets another Dockerfile frontend. A `COMPOSER_AUTH` in your environment is passed to the build as the secret of that name, see "PHP extension builds" below.
+
+`make build` and `./build-local.sh` give the images the label `com.webdevops.local-build=true`. `./push-local.sh` (`--dry-run` to preview) pushes every tagged image with that label, except `latest`, to `ghcr.io/weakbit/webdevops/<image>:<tag>`. Images built without the label are not found; label them without a rebuild by `echo "FROM webdevops/php:8.4" | docker build --label com.webdevops.local-build=true -t webdevops/php:8.4 -`.
+
+Without `make`, build one image from its directory with `docker build -t webdevops/php-nginx:8.5 docker/php-nginx/8.5`, or all PHP images of one version (default `8.5`) with `./build-local.sh 8.4`.
 
 Then try an image with the [quick start](README.md#quick-start).
 
