@@ -66,17 +66,17 @@ if [[ "$IMAGE_DISTRIBUTION" == "Debian" ]] && [[ "$IMAGE_DISTRIBUTION_VERSION_MA
 fi
 
 if [[ "$IMAGE_FAMILY" == "Alpine" ]]; then
+    # slotmem_shm and socache_shmcb are loaded by conf.d/proxy.conf and conf.d/ssl.conf of the apache2 packages, so they
+    # stay commented in httpd.conf; enabling them there as well loads them twice (AH01574).
     go-replace --mode=line --regex --regex-backrefs \
         -s '^[\s#]*(LoadModule mpm_prefork_module.*)' -r '#$1' \
         -s '^[\s#]*(LoadModule mpm_event_module.*)' -r '$1' \
         -s '^[\s#]*(LoadModule deflate_module.*)' -r '$1' \
         -s '^[\s#]*(LoadModule rewrite_module.*)' -r '$1' \
         -s '^[\s#]*(LoadModule logio_module.*)' -r '$1' \
-        -s '^[\s#]*(LoadModule slotmem_shm_module.*)' -r '$1' \
         -s '^[\s#]*(LoadModule actions_module.*)' -r '$1' \
         -s '^[\s#]*(LoadModule expires_module.*)' -r '$1' \
         -s '^[\s#]*(LoadModule ssl_module.*)' -r '$1' \
-        -s '^[\s#]*(LoadModule socache_shmcb_module.*)' -r '$1' \
         -s '^[\s#]*(LoadModule proxy_ajp_module.*)' -r '#$1' \
         -s '^[\s#]*(LoadModule proxy_connect_module.*)' -r '#$1' \
         -s '^[\s#]*(LoadModule proxy_balancer_module.*)' -r '#$1' \
